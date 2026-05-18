@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>验证码测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #666;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .captcha-row {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .captcha-row input {
+            flex: 1;
+        }
+        .captcha-img {
+            cursor: pointer;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 4px;
+            text-align: center;
+        }
+        .success {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .error {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>验证码测试</h1>
+        <div class="form-group">
+            <label>验证码：</label>
+            <div class="captcha-row">
+                <input type="text" id="captchaInput" placeholder="请输入验证码" maxlength="4">
+                <img id="captchaImg" class="captcha-img" src="/captcha/generate" alt="验证码" title="点击刷新">
+            </div>
+        </div>
+        <button onclick="verifyCaptcha()">验证</button>
+        <div id="message" class="message" style="display: none;"></div>
+    </div>
+
+    <script>
+        var captchaImg = document.getElementById('captchaImg');
+        var captchaInput = document.getElementById('captchaInput');
+        var messageDiv = document.getElementById('message');
+
+        captchaImg.onclick = function() {
+            this.src = '/captcha/generate?t=' + new Date().getTime();
+        };
+
+        function verifyCaptcha() {
+            var code = captchaInput.value.trim();
+            if (!code) {
+                showMessage('请输入验证码', false);
+                return;
+            }
+
+            fetch('/captcha/verify?code=' + encodeURIComponent(code))
+                .then(function(response) {
+                    return response.json();
+                })
+                .then(function(data) {
+                    showMessage(data.message, data.success);
+                    if (data.success) {
+                        captchaInput.value = '';
+                    }
+                    captchaImg.src = '/captcha/generate?t=' + new Date().getTime();
+                })
+                .catch(function(error) {
+                    showMessage('请求失败，请重试', false);
+                });
+        }
+
+        function showMessage(msg, isSuccess) {
+            messageDiv.textContent = msg;
+            messageDiv.className = 'message ' + (isSuccess ? 'success' : 'error');
+            messageDiv.style.display = 'block';
+        }
+
+        captchaInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                verifyCaptcha();
+            }
+        });
+    </script>
+</body>
+</html>
